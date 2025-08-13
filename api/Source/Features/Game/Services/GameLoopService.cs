@@ -191,9 +191,8 @@ public class GameLoopService : BackgroundService
             var caught = Random.Shared.NextDouble() < chance;
             if (caught)
             {
-                // Award item
-                player.Inventory.TryGetValue("raw_fish", out var current);
-                player.Inventory["raw_fish"] = current + 1;
+                // Award item (per-instance)
+                player.Inventory.Add("raw_fish");
                 player.HasUnsavedChanges = true;
 
                 // Award XP and handle level-up (MVP: 15 XP per catch; next level threshold = level * 100)
@@ -207,7 +206,9 @@ public class GameLoopService : BackgroundService
                 }
 
                 // Emit inventory + result + XP events
-                await _hubContext.Clients.User(player.UserId).SendAsync("InventoryUpdated", player.Inventory);
+                // Send per-instance array: [{ item: 'raw_fish', quantity: 1 }, ...]
+                var items = player.Inventory.Select(k => new { item = k, quantity = 1 }).ToList();
+                await _hubContext.Clients.User(player.UserId).SendAsync("InventoryUpdated", items);
                 await _hubContext.Clients.User(player.UserId).SendAsync("FishingResult", new { Success = true, Error = (string?)null, Item = "raw_fish", Qty = 1, CooldownMs = 0 });
                 await _hubContext.Clients.User(player.UserId).SendAsync("XpGained", new { PlayerId = player.UserId, Skill = "Fishing", Amount = xpGained, Timestamp = DateTime.UtcNow });
 

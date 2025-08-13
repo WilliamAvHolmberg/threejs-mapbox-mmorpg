@@ -12,7 +12,7 @@ export interface Player {
   isOnline: boolean;
   lastActive: string;
   characterConfig?: BackendCharacterConfig; // Added character config from backend
-  inventory?: Record<string, number>; // Optional inventory payload from backend
+  inventory?: Array<{ item: string; quantity: number }>; // Optional inventory payload from backend
 }
 
 // Backend character config structure (matches .NET CharacterConfig)

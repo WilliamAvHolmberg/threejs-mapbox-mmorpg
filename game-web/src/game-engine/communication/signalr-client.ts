@@ -87,7 +87,7 @@ export class SignalRGameClient {
 
       // Inventory payload (if included by backend)
       if (player.inventory) {
-        this.eventBridge.emit('inventory-updated', player.inventory);
+        this.eventBridge.emit('inventory-updated', player.inventory as any);
       }
       
       // 🎯 Trigger initial player position/marker!
@@ -199,7 +199,7 @@ export class SignalRGameClient {
         this.eventBridge.emit('fishing-result', payload);
       }
     );
-    this.connection.on('InventoryUpdated', (inv: Record<string, number>) => {
+    this.connection.on('InventoryUpdated', (inv: Array<{ item: string; quantity: number }>) => {
       this.eventBridge.emit('inventory-updated', inv);
     });
     this.connection.on('ItemUsed', (payload: { item: string; healed: number }) => {
@@ -395,6 +395,20 @@ export class SignalRGameClient {
     }
   }
 
+  public async sendGameChat(message: string): Promise<void> {
+    if (!this.isConnected) {
+      throw new Error('Not connected to server');
+    }
+
+    try {
+      console.log(`💬 Sending global chat: ${message}`);
+      await this.connection.invoke('SendGameChat', message);
+    } catch (error) {
+      console.error('❌ Failed to send global chat:', error);
+      throw error;
+    }
+  }
+
   public async updateCharacterConfig(config: BackendCharacterConfig): Promise<void> {
     if (!this.isConnected) {
       throw new Error('Not connected to server');
@@ -415,7 +429,7 @@ export class SignalRGameClient {
   }
 
   public async sendChatMessage(message: string): Promise<void> {
-    return this.sendProximityChat(message);
+    return this.sendGameChat(message);
   }
 
   public async attackPlayer(targetId: string): Promise<void> {
@@ -437,7 +451,6 @@ export class SignalRGameClient {
       throw new Error('Not connected to server');
     }
     try {
-      console.log(`🎯 Locking NPC: ${npcId}`);
       await this.connection.invoke('LockNpc', npcId, 3);
     } catch (error) {
       console.error('❌ Failed to lock NPC:', error);

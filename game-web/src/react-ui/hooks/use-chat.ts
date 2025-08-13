@@ -8,16 +8,47 @@ import type { ChatMessage } from '../../shared/events/event-types';
  */
 export function useChat() {
   const chatReceived = useGameEvent('chat-received');
+  const gameJoined = useGameEvent('game-joined');
   const emit = useGameEmitter();
   
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [isVisible, setIsVisible] = useState(true);
 
-  // Add new message when received
+  // Fetch latest chat on game join (REST) and merge with existing (dedupe by id)
+  useEffect(() => {
+    const fetchLatest = async () => {
+      try {
+        const resp = await fetch('/api/game/chat/latest', { credentials: 'include' });
+        if (!resp.ok) return;
+        const data = await resp.json();
+        const mapped: ChatMessage[] = (data || []).map((c: any) => ({
+          id: c.id,
+          playerName: c.playerName,
+          message: c.message,
+          latitude: c.latitude,
+          longitude: c.longitude,
+          timestamp: typeof c.timestamp === 'string' ? c.timestamp : new Date(c.timestamp).toISOString()
+        }));
+        setMessages(prev => {
+          const byId = new Map<string, ChatMessage>();
+          [...prev, ...mapped].forEach(m => byId.set(m.id, m));
+          return Array.from(byId.values()).sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime());
+        });
+      } catch (e) {
+        console.warn('Failed to fetch latest chat', e);
+      }
+    };
+    if (gameJoined) fetchLatest();
+  }, [gameJoined]);
+
+  // Add new message when received (skip duplicates)
   useEffect(() => {
     if (chatReceived) {
-      setMessages(prev => [...prev, chatReceived]);
+      setMessages(prev => {
+        if (prev.some(m => m.id === chatReceived.id)) return prev;
+        return [...prev, chatReceived];
+      });
       
       // Increment unread count if chat is not visible
       if (!isVisible) {

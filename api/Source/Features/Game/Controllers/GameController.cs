@@ -60,11 +60,22 @@ public class GameController : ControllerBase
     /// Get recent game chat messages
     /// </summary>
     [HttpGet("chat")]
-    public async Task<ActionResult<List<GameChatResponse>>> GetGameChat([FromQuery] int take = 50)
+    public async Task<ActionResult<List<GameChatResponse>>> GetGameChat([FromQuery] int take = 20)
     {
         var query = new GetGameChatQuery(take);
         var result = await _mediator.Send(query);
 
+        return Ok(result.Value);
+    }
+
+    /// <summary>
+    /// Get latest 20 game chat messages (alias for /chat?take=20)
+    /// </summary>
+    [HttpGet("chat/latest")]
+    public async Task<ActionResult<List<GameChatResponse>>> GetLatestGameChat()
+    {
+        var query = new GetGameChatQuery(20);
+        var result = await _mediator.Send(query);
         return Ok(result.Value);
     }
 

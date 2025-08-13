@@ -4,6 +4,7 @@ import { useGameState, useCharacterCreator } from '../hooks';
 import { useGameEvents } from '../hooks/use-game-event';
 import { useStats } from '../contexts/stats-context';
 import { CharacterCreator } from './character-creator';
+import { EventBridge } from '../../shared/events/event-bridge';
 
 type TabType = 'combat' | 'stats' | 'quest' | 'inventory' | 'equipment' | 'prayer' | 'magic' | 'options';
 
@@ -19,12 +20,12 @@ export function TabsPanel({ activeTab, onTabChange, isMobile, isPanelCollapsed, 
   const gameState = useGameState();
   const characterCreator = useCharacterCreator();
   const stats = useStats();
-  const [inventory] = useGameEvents([
+  const [_, inventory, _1] = useGameEvents([
     'fishing-spots',
     'inventory-updated',
     'fishing-result'
   ] as const);
-  
+
   const tabBase = 'flex-1 cursor-pointer select-none border-r border-[var(--rs-dark-brown)] text-center font-bold transition';
   const tabSize = isMobile ? 'px-1 py-1 text-[8px]' : 'px-1 py-1.5 text-[10px]';
   const tabInactive = 'bg-[var(--rs-brown)] text-[#DDD]';
@@ -83,9 +84,9 @@ export function TabsPanel({ activeTab, onTabChange, isMobile, isPanelCollapsed, 
             </div>
           </div>
         );
-      
+
       case 'stats':
-        if(!stats.skills) return <div>Loading...</div>;
+        if (!stats.skills) return <div>Loading...</div>;
         return (
           <div className="p-2">
             {/* Primary Combat Stats */}
@@ -101,13 +102,13 @@ export function TabsPanel({ activeTab, onTabChange, isMobile, isPanelCollapsed, 
                     Defence: 'from-green-600 to-green-400',
                     Fishing: 'from-cyan-600 to-cyan-400'
                   };
-                  
+
                   return (
                     <div key={skillName} className="rounded border-2 border-[var(--rs-border)] bg-gradient-to-b from-[#7D5E3F] to-[#5D4037] p-3 shadow-inner">
                       <div className="text-[11px] font-bold text-yellow-300">{skillName}</div>
                       <div className="text-[13px] font-bold text-white">{skill.level}</div>
                       <div className="mt-1 h-1 w-full rounded bg-[#3A2A1A]">
-                        <div 
+                        <div
                           className={`h-full rounded bg-gradient-to-r ${skillColors[skillName]}`}
                           style={{ width: `${(skill.xpIntoLevel / skill.nextLevelXp) * 100}%` }}
                         />
@@ -146,7 +147,7 @@ export function TabsPanel({ activeTab, onTabChange, isMobile, isPanelCollapsed, 
             </div>*/}
           </div>
         );
-      
+
       case 'combat':
         return (
           <div className="text-[var(--rs-card-foreground)]">
@@ -155,33 +156,37 @@ export function TabsPanel({ activeTab, onTabChange, isMobile, isPanelCollapsed, 
             <div className="px-5 py-10 text-center italic text-[#DDD]">Coming soon in the next update!</div>
           </div>
         );
-      
+
       case 'inventory':
+        // Render the i-th item instance if present (array of { item, quantity })
+        const items = inventory || [];
+        const eventBridge = EventBridge.getInstance();
         return (
           <div className="text-[var(--rs-card-foreground)]">
             <h3>Inventory</h3>
-            
             <div className="mt-2 grid grid-cols-4 gap-1">
               {Array.from({ length: 28 }, (_, i) => {
-                // Simple inventory grid without hardcoded items
-                const entries = Object.entries((inventory as any) ?? {});
-                const entry = entries[i];
-                const icon = entry && entry[0] === 'raw_fish' ? '🍣' : (entry ? '📦' : '');
-                const title = entry ? `${entry[0]}: ${entry[1]}` : '';
+                const entry = items[i];
+                const key = entry?.item;
+                const qty = entry?.quantity;
+                const icon = key === 'raw_fish' ? '🍣' : (key ? '📦' : '');
+                const title = key ? `${key}${qty && qty > 1 ? ` x${qty}` : ''}` : '';
                 return (
-                  <div
+                  <button
                     key={i}
                     className="flex h-10 w-10 items-center justify-center border border-[var(--rs-dark-brown)] bg-[var(--rs-darker-brown)]"
                     title={title}
+                    onClick={() => { if (key) eventBridge.emitUseItemRequest({ itemKey: key }); }}
+                    disabled={!key}
                   >
                     {icon}
-                  </div>
+                  </button>
                 );
               })}
             </div>
           </div>
         );
-      
+
       default:
         return (
           <div className="px-5 py-10 text-center italic text-[#DDD]">

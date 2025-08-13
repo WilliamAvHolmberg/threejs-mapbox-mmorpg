@@ -14,10 +14,10 @@ public class InventoryService
         _activePlayerManager = activePlayerManager;
     }
 
-    public Task<Dictionary<string, int>> GetInventory(string userId, CancellationToken ct)
+    public Task<List<string>> GetInventory(string userId, CancellationToken ct)
     {
         var player = _activePlayerManager.GetPlayer(userId);
-        return Task.FromResult(player?.Inventory ?? new Dictionary<string, int>());
+        return Task.FromResult(player?.Inventory ?? new List<string>());
     }
 
     public Task<bool> AddItem(string userId, string key, int qty, CancellationToken ct)
@@ -25,8 +25,7 @@ public class InventoryService
         if (qty <= 0) return Task.FromResult(false);
         var player = _activePlayerManager.GetPlayer(userId);
         if (player == null) return Task.FromResult(false);
-        player.Inventory.TryGetValue(key, out var current);
-        player.Inventory[key] = current + qty;
+        for (int i = 0; i < qty; i++) player.Inventory.Add(key);
         player.HasUnsavedChanges = true;
         return Task.FromResult(true);
     }
@@ -35,7 +34,10 @@ public class InventoryService
     {
         var player = _activePlayerManager.GetPlayer(userId);
         if (player == null) return Task.FromResult((false, 0));
-        if (!player.Inventory.TryGetValue(key, out var current) || current <= 0) return Task.FromResult((false, 0));
+
+        // Find first instance of this item key
+        var index = player.Inventory.FindIndex(k => k == key);
+        if (index < 0) return Task.FromResult((false, 0));
 
         // MVP: only raw_fish edible
         ItemDefinition def = key == ItemDefinition.RawFish.Key ? ItemDefinition.RawFish : new ItemDefinition { Key = key };
@@ -44,8 +46,8 @@ public class InventoryService
         {
             var healed = Math.Min(def.HealAmount, player.MaxHitPoints - player.HitPoints);
             player.HitPoints += healed;
-            player.Inventory[key] = current - 1;
-            if (player.Inventory[key] <= 0) player.Inventory.Remove(key);
+            // Remove exactly one instance
+            player.Inventory.RemoveAt(index);
             player.LastItemUseUtc = DateTime.UtcNow;
             player.HasUnsavedChanges = true;
             return Task.FromResult((true, healed));

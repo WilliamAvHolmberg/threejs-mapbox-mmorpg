@@ -79,6 +79,14 @@ export interface GameEventMap {
     longitude: number;
     timestamp: string;
   };
+  'chat-history': Array<{
+    id: string;
+    playerName: string;
+    message: string;
+    latitude: number;
+    longitude: number;
+    timestamp: string;
+  }>;
   
   'chat-sent': { 
     message: string;
@@ -184,7 +192,7 @@ export interface GameEventMap {
   };
 
   // ===== INVENTORY & FISHING EVENTS =====
-  'inventory-updated': Record<string, number>;
+  'inventory-updated': Array<{ item: string; quantity: number }>;
   'fishing-spots': Array<{ id: string; latitude: number; longitude: number; radiusMeters: number; cooldownSeconds: number }>;
   'fishing-result': { success: boolean; error?: string; item?: string; qty: number; cooldownMs: number };
   'item-used': { item: string; healed: number };

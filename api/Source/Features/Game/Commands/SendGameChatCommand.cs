@@ -53,7 +53,8 @@ public class SendGameChatCommandHandler : ICommandHandler<SendGameChatCommand, R
             var chatMessage = new GameChatMessage
             {
                 Id = Guid.NewGuid(),
-                PlayerId = Guid.Parse(player.UserId),
+                // Use Player entity PK (Guid), not UserId (string)
+                PlayerId = player.Id,
                 Message = request.Message.Trim(),
                 ChatType = "public", // Like RSPS public chat
                 Latitude = player.Latitude,

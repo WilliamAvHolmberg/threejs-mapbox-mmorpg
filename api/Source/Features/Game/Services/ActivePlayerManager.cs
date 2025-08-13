@@ -62,8 +62,8 @@ public class ActivePlayerManager
         public int FishingLevel { get; set; } = 1;
         public int FishingXP { get; set; } = 0;
 
-        // Simple inventory (in-memory)
-        public Dictionary<string, int> Inventory { get; set; } = new();
+        // Simple inventory (per-instance items). Each entry is a single item key.
+        public List<string> Inventory { get; set; } = new();
 
         // Item usage cooldowns
         public DateTime? LastItemUseUtc { get; set; }
@@ -233,15 +233,31 @@ public class ActivePlayerManager
             CharacterConfig = CharacterConfig.FromJson(dbPlayer.CharacterConfigJson)
         };
 
-        // Load inventory JSON
+        // Load inventory JSON (supports both legacy map and new per-instance list)
         try
         {
             if (!string.IsNullOrWhiteSpace(dbPlayer.InventoryJson))
             {
-                var map = JsonSerializer.Deserialize<Dictionary<string, int>>(dbPlayer.InventoryJson);
-                if (map != null)
+                // Try new format: List<string>
+                var list = JsonSerializer.Deserialize<List<string>>(dbPlayer.InventoryJson);
+                if (list != null)
                 {
-                    activePlayer.Inventory = map;
+                    activePlayer.Inventory = list;
+                }
+                else
+                {
+                    // Fallback legacy format: Dictionary<string,int>
+                    var map = JsonSerializer.Deserialize<Dictionary<string, int>>(dbPlayer.InventoryJson);
+                    if (map != null)
+                    {
+                        var expanded = new List<string>();
+                        foreach (var kv in map)
+                        {
+                            if (kv.Value <= 0) continue;
+                            for (int i = 0; i < kv.Value; i++) expanded.Add(kv.Key);
+                        }
+                        activePlayer.Inventory = expanded;
+                    }
                 }
             }
         }

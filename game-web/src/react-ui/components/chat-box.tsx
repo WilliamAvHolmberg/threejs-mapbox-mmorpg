@@ -84,8 +84,8 @@ export function ChatBox() {
                 title={`Click to reply to ${message.playerName}`}
               >
                 <span className="mr-1 text-[9px] text-[#888]">{formatTime(message.timestamp)}</span>
-                <span className="mr-1 font-bold">{message.playerName}:</span>
-                <span>{message.message}</span>
+                <span className="mr-1 font-bold text-white">{message.playerName}:</span>
+                <span className="text-white">{message.message}</span>
               </div>
             );
           })

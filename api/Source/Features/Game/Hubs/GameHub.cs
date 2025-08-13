@@ -223,7 +223,9 @@ public class GameHub : Hub
             Altitude = player.Altitude,
             HitPoints = player.HitPoints,
             MaxHitPoints = player.MaxHitPoints,
-            Inventory = _activePlayerManager.GetPlayer(userId)?.Inventory ?? new Dictionary<string,int>(),
+            // Send per-instance array for non-stacked rendering
+            Inventory = (_activePlayerManager.GetPlayer(userId)?.Inventory ?? new List<string>())
+                .Select(k => new { Item = k, Quantity = 1 }).ToList(),
             CharacterConfig = new
             {
                 SkinTone = characterConfig.SkinTone,
@@ -343,7 +345,8 @@ public class GameHub : Hub
         }
 
         var inv = await _inventoryService.GetInventory(userId, CancellationToken.None);
-        await Clients.Caller.SendAsync("InventoryUpdated", inv);
+        var items = inv.Select(k => new { item = k, quantity = 1 }).ToList();
+        await Clients.Caller.SendAsync("InventoryUpdated", items);
         await Clients.Caller.SendAsync("PlayerStatsChanged", new { PlayerId = userId, HitPoints = _activePlayerManager.GetPlayer(userId)?.HitPoints, MaxHitPoints = _activePlayerManager.GetPlayer(userId)?.MaxHitPoints });
         await Clients.Caller.SendAsync("ItemUsed", new { Item = itemKey, Healed = result.Value.Healed });
     }
@@ -547,6 +550,51 @@ public class GameHub : Hub
         _logger.LogInformation("✅ Chat message processed successfully");
         // Chat broadcast is handled in the command handler via SpatialBroadcastService
         // Only players within 100m hear the message!
+    }
+
+    /// <summary>
+    /// Send GLOBAL chat message - persisted to DB, broadcast to all players
+    /// </summary>
+    public async Task SendGameChat(string message)
+    {
+        _logger.LogInformation("🎯 SendGameChat called with message: {Message}", message);
+
+        var userId = Context.User?.FindFirst("sub")?.Value
+            ?? Context.User?.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+
+        if (userId == null)
+        {
+            _logger.LogWarning("❌ SendGameChat - No userId found in claims");
+            await Clients.Caller.SendAsync("Error", "Unauthorized");
+            return;
+        }
+
+        // Persist and validate via CQRS command
+        var result = await _mediator.Send(new SendGameChatCommand(userId, message));
+        if (result.IsFailure)
+        {
+            _logger.LogError("❌ SendGameChat failed: {Error}", result.Error);
+            await Clients.Caller.SendAsync("Error", result.Error);
+            return;
+        }
+
+        var chat = result.Value;
+
+        // Ensure Player navigation is present (handler loads it)
+        var payload = new
+        {
+            Id = chat.Id,
+            PlayerName = chat.Player.PlayerName,
+            Message = chat.Message,
+            Latitude = chat.Latitude,
+            Longitude = chat.Longitude,
+            Timestamp = chat.Timestamp
+        };
+
+        // Broadcast to everyone in the game world
+        await Clients.Group("GameWorld").SendAsync("ChatMessage", payload);
+
+        _logger.LogInformation("✅ Global chat broadcast from {Player}: {Message}", payload.PlayerName, payload.Message);
     }
 
     /// <summary>
