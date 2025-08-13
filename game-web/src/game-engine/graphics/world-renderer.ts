@@ -110,7 +110,7 @@ export class WorldRenderer {
 
     // Navigation, fullscreen, and scale - the essentials
     this.map.addControl(new mapboxgl.NavigationControl(), 'top-right');
-    this.map.addControl(new mapboxgl.FullscreenControl(), 'top-right');
+    //this.map.addControl(new mapboxgl.FullscreenControl(), 'top-right');
   }
 
   private listenToWorld(): void {

@@ -65,19 +65,51 @@ export class MapboxManager {
       // Select nearest NPC within 20m on click to attack
       const map = this.world.getMap?.() as any;
       if (map) {
-        // Hover detection
+        const isCoarsePointer = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+
+        // Hover detection (mouse only) + touch hover emulation on coarse pointers
         map.on('mousemove', (e: any) => {
           const hovered = this.entities['pickEntityAtScreenPoint']?.(e.point);
-          // Only allow hover for NPCs (no player hover for now)
           const normalized = hovered && (hovered.type === 'npc' || (hovered.type === 'object' && hovered.id?.startsWith('fishspot:'))) ? hovered : null;
           this.entities['setHoveredEntity']?.(normalized);
           const canvas = map.getCanvas();
           canvas.style.cursor = normalized ? 'pointer' : '';
         });
 
-        // Click handling with picking priority
+        if (isCoarsePointer) {
+          // Emulate hover on touch move
+          let rafId: number | null = null;
+          let lastPoint: { x: number; y: number } | null = null;
+          const scheduleHover = () => {
+            if (rafId !== null || !lastPoint) return;
+            const point = lastPoint; // capture snapshot for this frame
+            rafId = requestAnimationFrame(() => {
+              if (!point) { rafId = null; return; }
+              const hovered = this.entities['pickEntityAtScreenPoint']?.(point);
+              const normalized = hovered && (hovered.type === 'npc' || (hovered.type === 'object' && hovered.id?.startsWith('fishspot:'))) ? hovered : null;
+              this.entities['setHoveredEntity']?.(normalized);
+              rafId = null;
+            });
+          };
+          map.on('touchmove', (e: any) => {
+            // Mapbox GL gives e.point
+            lastPoint = e.point;
+            scheduleHover();
+          });
+          map.on('touchstart', (e: any) => {
+            lastPoint = e.point;
+            scheduleHover();
+          });
+          map.on('touchend', () => {
+            lastPoint = null;
+            this.entities['setHoveredEntity']?.(null);
+          });
+        }
+
+        // Click/tap handling with tolerant picking on coarse pointers
         map.on('click', (e: any) => {
-          const hovered = this.entities['pickEntityAtScreenPoint']?.(e.point);
+          const pixelRadius = isCoarsePointer ? 20 : 0; // be forgiving on phones
+          const hovered = this.entities['pickEntityAtScreenPoint']?.(e.point, { pixelRadius });
           if (hovered && hovered.type === 'npc') {
             this.eventBridge.emitLockNpcRequest({ npcId: hovered.id });
             return;

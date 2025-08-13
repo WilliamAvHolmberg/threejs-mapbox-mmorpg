@@ -51,6 +51,28 @@ body {
   z-index: 1000;
 }
 
+/* Prefer dynamic viewport on supported browsers (prevents iOS URL bar overlap) */
+@supports (height: 100dvh) {
+  #app,
+  #react-overlay {
+    width: 100dvw;
+    height: 100dvh;
+  }
+}
+
+/* Safe area helpers for iOS (requires viewport-fit=cover) */
+:root {
+  --safe-area-bottom: env(safe-area-inset-bottom);
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.mb-safe {
+  margin-bottom: env(safe-area-inset-bottom);
+}
+
 /* Allow specific React components to catch pointer events */
 #react-overlay > * {
   pointer-events: none;

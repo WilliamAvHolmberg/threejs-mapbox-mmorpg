@@ -98,7 +98,7 @@ export function ChatBox() {
       )}
 
       {/* Input */}
-      <form onSubmit={handleSubmit} className="flex items-center gap-1 border-t-2 border-[var(--rs-border)] bg-[var(--rs-dark-brown)] p-1">
+      <form onSubmit={handleSubmit} className="flex items-center gap-2 border-t-2 border-[var(--rs-border)] bg-[var(--rs-dark-brown)] p-2 md:gap-1 md:p-1">
         <input
           ref={inputRef}
           type="text"
@@ -106,13 +106,13 @@ export function ChatBox() {
           onChange={handleInputChange}
           onKeyDown={handleKeyDown}
           placeholder={!gameState.isInGame ? 'Join the game to chat...' : !isConnected ? 'Connecting...' : 'Press Enter to chat...'}
-          className="flex-1 bg-[var(--rs-darker-brown)] px-1.5 py-1 text-[11px] text-[var(--rs-card-foreground)] outline-none"
+          className="flex-1 bg-[var(--rs-darker-brown)] px-3 py-2 text-[13px] text-[var(--rs-card-foreground)] outline-none md:px-1.5 md:py-1 md:text-[11px]"
           disabled={!isConnected || !gameState.isInGame}
           maxLength={100}
         />
         <button
           type="submit"
-          className={`px-2 py-1 text-[10px] font-bold ${canSendMessage ? 'cursor-pointer bg-[var(--rs-brown)] text-[var(--rs-card-foreground)]' : 'cursor-not-allowed bg-[#555] text-[#888]'}`}
+          className={`px-3 py-2 text-[12px] font-bold md:px-2 md:py-1 md:text-[10px] ${canSendMessage ? 'cursor-pointer bg-[var(--rs-brown)] text-[var(--rs-card-foreground)]' : 'cursor-not-allowed bg-[#555] text-[#888]'}`}
           disabled={!canSendMessage}
         >
           Send

@@ -198,10 +198,9 @@ export class NpcManager {
 
   // 🛑 Expose stop walking to external controllers (e.g., when interpolation completes)
   stopWalking(id: string): void {
-    console.log("stop walking", id);
+
     const animator = this.animators.get(id);
     if (animator) {
-      console.log("stop walking", id);
       animator.stopWalking();
     }
   }

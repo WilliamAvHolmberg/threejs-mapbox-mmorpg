@@ -63,7 +63,6 @@ export class CharacterAnimator {
     this.animationState.isWalking = true;
     this.animationState.direction = direction;
     this.animationState.speed = speed;
-    console.log(`🚶‍♂️ Started walking animation - Direction: ${direction.toFixed(1)}°, Speed: ${speed}`);
   }
 
   // 🛑 Stop walking animation

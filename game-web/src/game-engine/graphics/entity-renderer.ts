@@ -435,35 +435,77 @@ export class EntityRenderer {
   }
 
   // ===== Picking & Hover =====
-  public pickEntityAtScreenPoint(point: { x: number; y: number }): { type: 'npc' | 'player' | 'object'; id: string } | null {
+  public pickEntityAtScreenPoint(point: { x: number; y: number }, options?: { pixelRadius?: number }): { type: 'npc' | 'player' | 'object'; id: string } | null {
     if (!this.map || !this.threebox || !this.raycaster) return null;
 
-    // Convert screen to NDC
-    const canvas = this.map.getCanvas();
-    const rect = canvas.getBoundingClientRect();
-    const ndcX = ((point.x - rect.left) / rect.width) * 2 - 1;
-    const ndcY = -(((point.y - rect.top) / rect.height) * 2 - 1);
+    const pixelRadius = Math.max(0, options?.pixelRadius || 0);
 
-    const camera = this.threebox.camera as THREE.Camera; // Threebox exposes camera
-    const scene: THREE.Scene | undefined = (this.threebox.world as THREE.Scene) || (this.threebox.scene as THREE.Scene);
-    if (!camera || !scene) return null;
+    const tryPick = (screenPoint: { x: number; y: number }): { type: 'npc' | 'player' | 'object'; id: string } | null => {
+      // Convert screen to NDC
+      const canvas = this.map!.getCanvas();
+      const rect = canvas.getBoundingClientRect();
+      const ndcX = ((screenPoint.x - rect.left) / rect.width) * 2 - 1;
+      const ndcY = -(((screenPoint.y - rect.top) / rect.height) * 2 - 1);
 
-    const mouse = new THREE.Vector2(ndcX, ndcY);
-    this.raycaster.setFromCamera(mouse, camera as THREE.Camera);
+      const camera = this.threebox!.camera as THREE.Camera; // Threebox exposes camera
+      const scene: THREE.Scene | undefined = (this.threebox!.world as THREE.Scene) || (this.threebox!.scene as THREE.Scene);
+      if (!camera || !scene) return null;
 
-    // Intersect entire scene, we'll filter by userData
-    const intersects = this.raycaster.intersectObjects(scene.children, true);
-    if (!intersects.length) return null;
+      const mouse = new THREE.Vector2(ndcX, ndcY);
+      this.raycaster!.setFromCamera(mouse, camera as THREE.Camera);
 
-    // Find first ancestor with userData
-    const hit = intersects[0];
-    let obj: THREE.Object3D | null = hit.object;
-    while (obj) {
-      const ud: any = (obj as any).userData;
-      if (ud && ud.entityType && ud.entityId) {
-        return { type: ud.entityType, id: ud.entityId };
+      // Intersect entire scene, we'll filter by userData
+      const intersects = this.raycaster!.intersectObjects(scene.children, true);
+      if (!intersects.length) return null;
+
+      // Find first ancestor with userData
+      const hit = intersects[0];
+      let obj: THREE.Object3D | null = hit.object;
+      while (obj) {
+        const ud: any = (obj as any).userData;
+        if (ud && ud.entityType && ud.entityId) {
+          return { type: ud.entityType, id: ud.entityId };
+        }
+        obj = obj.parent;
       }
-      obj = obj.parent;
+      return null;
+    };
+
+    // First, try exact point
+    const exact = tryPick(point);
+    if (exact) return exact;
+
+    // If a radius is provided, sample around the point to be forgiving on mobile taps
+    if (pixelRadius > 0) {
+      // Prefer NPCs if multiple results are found
+      let npcCandidate: { type: 'npc' | 'player' | 'object'; id: string } | null = null;
+      let objectCandidate: { type: 'npc' | 'player' | 'object'; id: string } | null = null;
+
+      // Sample concentric rings: half radius and full radius; 8 directions each
+      const radii = [Math.floor(pixelRadius * 0.5), pixelRadius];
+      const angles = [0, 45, 90, 135, 180, 225, 270, 315];
+      for (const r of radii) {
+        for (const a of angles) {
+          const rad = (a * Math.PI) / 180;
+          const dx = Math.cos(rad) * r;
+          const dy = Math.sin(rad) * r;
+          const candidate = tryPick({ x: point.x + dx, y: point.y + dy });
+          if (candidate) {
+            if (candidate.type === 'npc') return candidate; // immediate priority
+            if (candidate.type === 'object' && (candidate.id?.startsWith?.('fishspot:') || true)) {
+              // keep first object candidate; continue searching for npc
+              if (!objectCandidate) objectCandidate = candidate;
+            } else if (!npcCandidate) {
+              // not npc and not recognized object; keep as very last resort
+              npcCandidate = candidate;
+            }
+          }
+        }
+      }
+
+      // Prefer fishing spot/object if found, else any other candidate
+      if (objectCandidate) return objectCandidate;
+      if (npcCandidate) return npcCandidate;
     }
 
     return null;
@@ -568,7 +610,6 @@ export class EntityRenderer {
       return;
     }
     
-    console.log(`🎣 Stopping fishing animation for player ${playerId}`);
     player.characterSystem.stopFishingAnimation();
   }
 

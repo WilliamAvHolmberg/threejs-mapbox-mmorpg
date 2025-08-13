@@ -98,7 +98,7 @@ export function RuneScapeUI() {
   const rightPanelWidth = isMobile ? 280 : 420;
 
   return (
-    <div className="fixed left-0 top-0 z-[1000] h-screen w-screen font-mono pointer-events-none">
+    <div className="fixed left-0 top-0 z-[1000] h-[100dvh] w-[100dvw] font-mono pointer-events-none">
       {/* TOP UI - HP/Prayer Orbs & Player Info */}
       <div className={`pointer-events-auto absolute left-1/2 top-2 flex -translate-x-1/2 flex-wrap justify-center ${isMobile ? 'gap-2' : 'gap-5'}`}>
         <HpOrb />
@@ -117,7 +117,7 @@ export function RuneScapeUI() {
 
       {/* Right Side Panel */}
       <div
-        className={`pointer-events-none absolute right-0 bottom-0 flex flex-col transition-transform ${isMobile && isPanelCollapsed ? 'translate-x-full' : 'translate-x-0'}`}
+        className={`pointer-events-none absolute right-0 bottom-0 flex flex-col transition-transform pb-safe ${isMobile && isPanelCollapsed ? 'translate-x-full' : 'translate-x-0'}`}
         style={{ width: `${rightPanelWidth}px`, zIndex: isMobile ? 1001 : 'auto' as any }}
       >
         {/* Minimap container (hide when collapsed) */}
@@ -140,7 +140,7 @@ export function RuneScapeUI() {
 
       {/* Bottom Chat Window - interactive */}
       <div
-        className="pointer-events-auto absolute bottom-0 left-0 transition-[width,right] duration-300"
+        className="pointer-events-auto absolute bottom-0 left-0 transition-[width,right] duration-300 pb-safe"
         style={{
           right: isMobile && !isPanelCollapsed ? `${rightPanelWidth}px` : '0px',
           width:

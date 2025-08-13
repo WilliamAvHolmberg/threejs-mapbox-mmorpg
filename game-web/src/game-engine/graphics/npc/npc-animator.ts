@@ -219,7 +219,6 @@ export class NpcAnimator {
     this.animationState.isAnimating = false;
     this.animationState.current = NpcAnimation.IDLE;
     this.resetToNeutralPose();
-    console.log('🛑 Animation stopped - reset to neutral pose');
   }
 
   // 🔒 Force idle state (mirrors character animator stop semantics)
