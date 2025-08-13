@@ -1,0 +1,25 @@
+{
+  "name": "three-js-mmorpg",
+  "version": "1.0.0",
+  "description": "Three.js MMORPG",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start:db": "docker-compose up postgres -d",
+    "start:api": "dotenv -e .env.local -- dotnet run --project api --verbosity quiet",
+    "start:game": "dotenv -e .env.local -- sh -c 'cd game-web && npm run dev'",
+    "build": "./scripts/build.sh",
+    "build:pvp": "cd game-web && npm run build",
+    "deploy": "./scripts/deploy.sh",
+    "setup:server": "./scripts/setup-server.sh",
+    "setup:local": "cp .env.local.template .env.local && echo '✅ Created .env.local - please edit with your secrets'",
+    "setup:prod": "cp .env.template .env && echo '✅ Created .env - please edit with your production secrets'"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2",
+    "dotenv-cli": "^7.4.2"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
