@@ -3,6 +3,8 @@ No best practices, no patterns, just vibes. Enter at your own risk!
 
 A scrappy real-time game: Three.js on Mapbox with a React UI overlay, .NET 9 backend (SignalR), and PostgreSQL.
 
+Playable demo: https://beta.playglenn.com
+
 ### Quick start
 
 Prereqs: Node 18+, .NET 9 SDK, Docker
